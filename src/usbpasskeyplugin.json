@@ -1,0 +1,9 @@
+{
+    "Name": "USB Passkey",
+    "Comment": "Adds Qt 6 WebAuthn dialogs so USB security keys such as a YubiKey can register and sign in.",
+    "Icon": "security-high",
+    "X-Falkon-Author": "buildershedd",
+    "X-Falkon-Email": "",
+    "X-Falkon-Settings": "false",
+    "X-Falkon-Version": "1.0.0"
+}
