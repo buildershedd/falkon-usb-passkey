@@ -23,6 +23,7 @@
 #include "wheelhelper.h"
 
 #include <QTabBar>
+#include <QStyleOptionTab>
 #include <QScrollBar>
 #include <QAbstractButton>
 #include <QEasingCurve>
@@ -31,6 +32,7 @@
 class QScrollArea;
 class QPropertyAnimation;
 class QHBoxLayout;
+class QStylePainter;
 
 class TabBarScrollWidget;
 class TabBarHelper;
@@ -168,6 +170,7 @@ Q_SIGNALS:
     void tabCloseRequested(int index);
     void tabMoved(int from, int to);
     void scrollBarValueChanged(int value);
+    void tabsRepainted();
 
 private Q_SLOTS:
     void setMinimumWidths();
@@ -268,6 +271,7 @@ public Q_SLOTS:
 
 private:
     bool event(QEvent* ev) override;
+    void drawTab(QStylePainter *painter, const QStyleOptionTab &tab);
     void paintEvent(QPaintEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
@@ -358,14 +362,20 @@ private:
 class CloseButton : public QAbstractButton
 {
     Q_OBJECT
+    // Themes can make the button larger than the style's indicator
+    Q_PROPERTY(QSize buttonSize READ sizeHint WRITE setButtonSize)
 
 public:
     CloseButton(QWidget *parent = nullptr);
 
     QSize sizeHint() const override;
+    void setButtonSize(const QSize &size);
 
     void enterEvent(QEnterEvent *event) override;
     void leaveEvent(QEvent *event) override;
     void paintEvent(QPaintEvent *event) override;
+
+private:
+    QSize m_buttonSize;
 };
 #endif // COMBOTABBAR_H

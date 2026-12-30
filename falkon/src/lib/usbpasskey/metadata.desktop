@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=USB Passkey
+Comment=Sign in and register with USB security keys such as a YubiKey
+
+Icon=security-high
+Type=Service
+
+X-Falkon-Author=buildershedd
+X-Falkon-Email=
+X-Falkon-Version=1.0.0
+X-Falkon-Settings=false

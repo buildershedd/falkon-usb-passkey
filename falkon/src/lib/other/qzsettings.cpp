@@ -61,7 +61,7 @@ void QzSettings::loadSettings()
 
     settings.beginGroup(QSL("Browser-Tabs-Settings"));
     newTabPosition = settings.value(QSL("OpenNewTabsSelected"), false).toBool() ? Qz::NT_CleanSelectedTab : Qz::NT_CleanNotSelectedTab;
-    tabsOnTop = settings.value(QSL("TabsOnTop"), true).toBool();
+    tabsOnSeparateRow = settings.value(QSL("TabsOnSeparateRow"), false).toBool();
     openPopupsInTabs = settings.value(QSL("OpenPopupsInTabs"), false).toBool();
     blockAutomaticPopups = settings.value(QSL("BlockAutomaticPopups"), false).toBool();
     alwaysSwitchTabsWithWheel = settings.value(QSL("AlwaysSwitchTabsWithWheel"), false).toBool();
@@ -84,6 +84,6 @@ void QzSettings::saveSettings()
     settings.endGroup();
 
     settings.beginGroup(QSL("Browser-Tabs-Settings"));
-    settings.setValue(QSL("TabsOnTop"), tabsOnTop);
+    settings.setValue(QSL("TabsOnSeparateRow"), tabsOnSeparateRow);
     settings.endGroup();
 }

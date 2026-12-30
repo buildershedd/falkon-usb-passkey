@@ -1,0 +1,41 @@
+/* The round buttons are scalable, so each direction can use the arrow of the other one */
+#navigation-container #navigation-button-back
+{
+    image: url(images/forward-normal.svg);
+}
+
+#navigation-container #navigation-button-back:hover
+{
+    image: url(images/forward-hover.svg);
+}
+
+#navigation-container #navigation-button-back:pressed
+{
+    image: url(images/forward-pressed.svg);
+}
+
+#navigation-container #navigation-button-back:disabled
+{
+    image: url(images/forward-disabled.svg);
+}
+
+#navigation-container #navigation-button-next
+{
+    image: url(images/back-normal.svg);
+}
+
+#navigation-container #navigation-button-next:hover
+{
+    image: url(images/back-hover.svg);
+}
+
+#navigation-container #navigation-button-next:pressed
+{
+    image: url(images/back-pressed.svg);
+}
+
+#navigation-container #navigation-button-next:disabled
+{
+    image: url(images/back-disabled.svg);
+}
+

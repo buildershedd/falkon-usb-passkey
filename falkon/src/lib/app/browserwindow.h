@@ -49,6 +49,7 @@ class ProgressBar;
 class StatusBar;
 class NavigationBar;
 class NavigationContainer;
+class CommandRibbon;
 class ClickableLabel;
 class LocationBar;
 class TabModel;
@@ -118,6 +119,9 @@ public:
     QLabel* ipLabel() const;
     QMenu* superMenu() const;
 
+    // Whether the user keeps the command ribbon always visible
+    bool isMenuBarVisible() const;
+
     QUrl homepageUrl() const;
 
     QAction* action(const QString &name) const;
@@ -152,7 +156,7 @@ public Q_SLOTS:
     void toggleShowStatusBar();
     void toggleShowBookmarksToolbar();
     void toggleShowNavigationToolbar();
-    void toggleTabsOnTop(bool enable);
+    void toggleTabsOnSeparateRow(bool enable);
 
     void toggleFullScreen();
     void requestHtmlFullScreen(TabbedWebView *view, bool enable);
@@ -183,6 +187,8 @@ private Q_SLOTS:
 
 private:
     bool event(QEvent* event) override;
+    bool eventFilter(QObject* obj, QEvent* event) override;
+    void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
     void keyReleaseEvent(QKeyEvent* event) override;
@@ -191,6 +197,9 @@ private:
     void setupUi();
     void setupMenu();
     void updateStartupFocus();
+    void updateHeader();
+    void updateRibbon();
+    void setRibbonPeeking(bool peeking);
 
     QAction *createEncodingAction(const QString &codecName, const QString &activeCodecName, QMenu *menu);
     void createEncodingSubMenu(const QString &name, QStringList &codecNames, QMenu *menu);
@@ -213,6 +222,8 @@ private:
     StatusBar* m_statusBar;
 
     NavigationContainer* m_navigationContainer;
+    QWidget* m_toolbarArea;
+    CommandRibbon* m_ribbon;
     NavigationBar* m_navigationToolbar;
     BookmarksToolbar* m_bookmarksToolbar;
 
@@ -233,8 +244,11 @@ private:
     bool m_useSpeedDialNumberShortcuts;
     bool m_useSingleKeyShortcuts;
 
-    // Remember visibility of menubar and statusbar after entering Fullscreen
-    bool m_menuBarVisible;
+    // Command ribbon: always visible, or only until it was used after pressing Alt
+    bool m_menuBarVisible = false;
+    bool m_ribbonPeeking = false;
+    bool m_altPressed = false;
+    // Remember visibility of statusbar after entering Fullscreen
     bool m_statusBarVisible;
     bool m_profileNameVisible = true;
     QPointer<TabbedWebView> m_htmlFullScreenView;

@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/usbpasskey">
+        <file>metadata.desktop</file>
+    </qresource>
+</RCC>

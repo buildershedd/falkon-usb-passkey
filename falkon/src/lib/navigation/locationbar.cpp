@@ -21,7 +21,6 @@
 #include "mainapplication.h"
 #include "webpage.h"
 #include "tabwidget.h"
-#include "bookmarksicon.h"
 #include "bookmarks.h"
 #include "bookmarkitem.h"
 #include "bookmarkstoolbar.h"
@@ -44,6 +43,33 @@
 #include <QContextMenuEvent>
 #include <QStyleOptionFrame>
 
+// Icon inside of the address bar that works as a button
+class LocationBarIcon : public ClickableLabel
+{
+public:
+    explicit LocationBarIcon(const QString &name, const QString &toolTip, QWidget *parent)
+        : ClickableLabel(parent)
+    {
+        setObjectName(name);
+        setToolTip(toolTip);
+        setCursor(Qt::ArrowCursor);
+        setFocusProxy(parent);
+    }
+
+private:
+    void contextMenuEvent(QContextMenuEvent *event) override
+    {
+        // Prevent propagating to LocationBar
+        event->accept();
+    }
+
+    void mousePressEvent(QMouseEvent *event) override
+    {
+        ClickableLabel::mousePressEvent(event);
+        event->accept();
+    }
+};
+
 LocationBar::LocationBar(QWidget *parent)
     : LineEdit(parent)
     , m_window(nullptr)
@@ -60,7 +86,9 @@ LocationBar::LocationBar(QWidget *parent)
     // Disable KDE QLineEdit transitions, it breaks with setText() && home()
     setProperty("_kde_no_animations", QVariant(true));
 
-    m_bookmarkIcon = new BookmarksIcon(this);
+    m_searchIcon = new LocationBarIcon(QSL("locationbar-searchicon"), tr("Search"), this);
+    m_reloadIcon = new LocationBarIcon(QSL("locationbar-reloadicon"), tr("Reload"), this);
+    m_stopIcon = new LocationBarIcon(QSL("locationbar-stopicon"), tr("Stop"), this);
     m_goIcon = new GoIcon(this);
     m_siteIcon = new SiteIcon(this);
     m_autofillIcon = new AutoFillIcon(this);
@@ -70,9 +98,11 @@ LocationBar::LocationBar(QWidget *parent)
     addWidget(m_siteIcon, LineEdit::LeftSide);
     addWidget(m_zoomlabel, LineEdit::RightSide);
     addWidget(m_autofillIcon, LineEdit::RightSide);
-    addWidget(m_bookmarkIcon, LineEdit::RightSide);
-    addWidget(m_goIcon, LineEdit::RightSide);
+    addWidget(m_searchIcon, LineEdit::RightSide);
     addWidget(down, LineEdit::RightSide);
+    addWidget(m_reloadIcon, LineEdit::RightSide);
+    addWidget(m_stopIcon, LineEdit::RightSide);
+    addWidget(m_goIcon, LineEdit::RightSide);
 
     m_completer = new LocationCompleter(this);
     m_completer->setLocationBar(this);
@@ -99,6 +129,17 @@ LocationBar::LocationBar(QWidget *parent)
 
     connect(this, SIGNAL(textEdited(QString)), this, SLOT(textEdited(QString)));
     connect(m_goIcon, &ClickableLabel::clicked, this, &LocationBar::requestLoadUrl);
+    connect(m_searchIcon, &ClickableLabel::clicked, this, &LocationBar::searchIconClicked);
+    connect(m_reloadIcon, &ClickableLabel::clicked, this, [this]() {
+        if (m_webView) {
+            m_webView->reload();
+        }
+    });
+    connect(m_stopIcon, &ClickableLabel::clicked, this, [this]() {
+        if (m_webView) {
+            m_webView->stop();
+        }
+    });
     connect(down, &ClickableLabel::clicked, m_completer, &LocationCompleter::showMostVisited);
     connect(mApp->searchEnginesManager(), &SearchEnginesManager::activeEngineChanged, this, &LocationBar::updatePlaceHolderText);
     connect(mApp->searchEnginesManager(), &SearchEnginesManager::defaultEngineChanged, this, &LocationBar::updatePlaceHolderText);
@@ -143,7 +184,6 @@ void LocationBar::setWebView(TabbedWebView* view)
 {
     m_webView = view;
 
-    m_bookmarkIcon->setWebView(m_webView);
     m_siteIcon->setWebView(m_webView);
     m_zoomlabel->setWebView(m_webView);
     m_autofillIcon->setWebView(m_webView);
@@ -390,15 +430,34 @@ void LocationBar::textEdited(const QString &text)
     setGoIconVisible(true);
 }
 
+void LocationBar::searchIconClicked()
+{
+    // Go to what was typed, or get ready for typing a new search
+    if (m_goIcon->isVisible() && !text().isEmpty()) {
+        requestLoadUrl();
+    } else {
+        setFocus();
+        selectAll();
+    }
+}
+
+bool LocationBar::isCompleterVisible() const
+{
+    return m_completer->isVisible();
+}
+
 void LocationBar::setGoIconVisible(bool state)
 {
     if (state) {
-        m_bookmarkIcon->hide();
+        // The arrow takes the place of the page buttons while an address is typed
+        m_reloadIcon->hide();
+        m_stopIcon->hide();
         m_zoomlabel->hide();
         m_goIcon->show();
     }
     else {
-        m_bookmarkIcon->show();
+        m_reloadIcon->show();
+        m_stopIcon->show();
         m_zoomlabel->requestShow();
 
         if (!qzSettings->alwaysShowGoIcon) {
@@ -428,8 +487,6 @@ void LocationBar::showUrl(const QUrl &url)
 
     // Move cursor to the start
     home(false);
-
-    m_bookmarkIcon->checkBookmark(url);
 }
 
 void LocationBar::loadRequest(const LoadRequest &request)

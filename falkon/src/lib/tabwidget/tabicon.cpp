@@ -121,6 +121,26 @@ void TabIcon::updateAnimationFrame()
     m_currentFrame = (m_currentFrame + 1) % data()->framesCount;
 }
 
+int TabIcon::leadingSpace() const
+{
+    // The icon is all there is in a pinned tab, keep it in the middle
+    return m_leadingSpace > 0 && m_tab && m_tab->isPinned() ? 8 : m_leadingSpace;
+}
+
+void TabIcon::setLeadingSpace(int space)
+{
+    if (m_leadingSpace == space) {
+        return;
+    }
+
+    m_leadingSpace = space;
+
+    if (width() > 1) {
+        setFixedSize(16 + leadingSpace(), height());
+        Q_EMIT resized();
+    }
+}
+
 void TabIcon::show()
 {
     if (!shouldBeVisible()) {
@@ -129,11 +149,13 @@ void TabIcon::show()
 
     m_hideTimer->stop();
 
-    if (isVisible() && width() == 16) {
+    const int fullWidth = 16 + leadingSpace();
+
+    if (isVisible() && width() == fullWidth) {
         return;
     }
 
-    setFixedSize(16, qMax(minimumHeight(), 16));
+    setFixedSize(fullWidth, qMax(minimumHeight(), 16));
     Q_EMIT resized();
     QWidget::show();
 }
@@ -198,12 +220,9 @@ void TabIcon::paintEvent(QPaintEvent* event)
     const int size = 16;
     const int pixmapSize = qRound(size * data()->animationPixmap.devicePixelRatioF());
 
-    // Center the pixmap in rect
-    QRect r = rect();
-    r.setX((r.width() - size) / 2);
-    r.setY((r.height() - size) / 2);
-    r.setWidth(size);
-    r.setHeight(size);
+    // Center the pixmap in rect, after the leading space
+    const QRect content = rect().adjusted(isRightToLeft() ? 0 : leadingSpace(), 0, isRightToLeft() ? -leadingSpace() : 0, 0);
+    const QRect r(content.x() + (content.width() - size) / 2, (content.height() - size) / 2, size, size);
 
     if (m_animationRunning) {
         p.drawPixmap(r, data()->animationPixmap, QRect(m_currentFrame * pixmapSize, 0, pixmapSize, pixmapSize));

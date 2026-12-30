@@ -18,6 +18,8 @@
 #include "mainapplication.h"
 #include "proxystyle.h"
 
+#include <AeroQt/private/customqstyle.h>
+
 #include <iostream>
 
 #ifndef Q_OS_WIN
@@ -74,7 +76,12 @@ int main(int argc, char* argv[])
     if (app.isClosing())
         return 0;
 
-    app.setProxyStyle(new ProxyStyle);
+    auto *proxyStyle = new ProxyStyle;
+    // Same check as Aero::registerStylesheet(), which would replace our own proxy style
+    if (proxyStyle->name() != QL1S("borealis")) {
+        proxyStyle->setBaseStyle(new Aero::Private::CustomQStyle);
+    }
+    app.setProxyStyle(proxyStyle);
 
     return app.exec();
 }

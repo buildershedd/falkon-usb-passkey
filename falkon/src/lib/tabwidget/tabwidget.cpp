@@ -241,7 +241,8 @@ void TabWidget::tabBarOverFlowChanged(bool overflowed)
 
 void TabWidget::moveAddTabButton(int posX)
 {
-    int posY = (m_tabBar->height() - m_buttonAddTab->height()) / 2;
+    // Stands on the same line as the tabs
+    int posY = m_tabBar->height() - m_buttonAddTab->height();
 
     if (QApplication::layoutDirection() == Qt::RightToLeft) {
         posX = qMax(posX - m_buttonAddTab->width(), 0);

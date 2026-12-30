@@ -29,7 +29,6 @@ class BrowserWindow;
 class LocationCompleter;
 class ClickableLabel;
 class TabbedWebView;
-class BookmarksIcon;
 class SiteIcon;
 class GoIcon;
 class AutoFillIcon;
@@ -68,6 +67,8 @@ public:
         QString searchString;
     };
 
+    bool isCompleterVisible() const;
+
     static QString convertUrlToText(const QUrl &url);
     static SearchEngine searchEngine();
     static SearchEngineSuggestion suggestSearchEngine(const QString &text);
@@ -86,6 +87,7 @@ private Q_SLOTS:
     void updateSiteIcon();
     void updatePlaceHolderText();
 
+    void searchIconClicked();
     void setPrivacyState(bool state);
     void setGoIconVisible(bool state);
 
@@ -120,7 +122,9 @@ private:
     LocationCompleter* m_completer;
     QStringListModel* m_domainCompleterModel;
 
-    BookmarksIcon* m_bookmarkIcon;
+    ClickableLabel* m_searchIcon;
+    ClickableLabel* m_reloadIcon;
+    ClickableLabel* m_stopIcon;
     GoIcon* m_goIcon;
     SiteIcon* m_siteIcon;
     AutoFillIcon* m_autofillIcon;

@@ -136,7 +136,7 @@ enum ColorScheme {
 #elif defined(Q_OS_MACOS)
 #define DEFAULT_THEME_NAME QSL("mac")
 #elif defined(Q_OS_UNIX)
-#define DEFAULT_THEME_NAME QSL("linux")
+#define DEFAULT_THEME_NAME QSL("ie9")
 #else
 #define DEFAULT_THEME_NAME QSL("default")
 #endif

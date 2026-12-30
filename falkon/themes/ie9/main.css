@@ -1,0 +1,570 @@
+/*****************************************
+ * Internet Explorer 9 Theme              *
+ * Made for the glass window of libaero-qt *
+ *****************************************/
+
+*[html-link-look="true"]
+{
+    color: palette(link);
+    text-decoration: underline;
+}
+
+/*MainWindow*/
+#statusbar-ip-label
+{
+    padding-right: 5px;
+}
+
+#navigation-container
+{
+    qproperty-activeTabColor: #ffffff;
+    qproperty-fullScreenColor: #b9d1ea;
+}
+
+#toolbar-area
+{
+    background: #f1f5fb;
+    border-bottom: 1px solid #b6bccc;
+}
+
+/*NavigationBar*/
+#navigationbar
+{
+    qproperty-layoutMargin: 3;
+    qproperty-layoutSpacing: 4;
+}
+
+#navigation-splitter::handle
+{
+    background: transparent;
+}
+
+#navigation-container ToolButton
+{
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    padding: 2px;
+}
+
+#navigation-container ToolButton:hover
+{
+    background: rgba(255, 255, 255, 90);
+    border: 1px solid rgba(60, 90, 120, 130);
+}
+
+#navigation-container ToolButton:pressed
+{
+    background: rgba(60, 90, 120, 60);
+}
+
+#navigation-container #navigation-button-back
+{
+    background: transparent;
+    border: none;
+    padding: 0px;
+    image: url(images/back-normal.svg);
+    min-width: 36px;
+    max-width: 36px;
+    min-height: 36px;
+    max-height: 36px;
+}
+
+#navigation-container #navigation-button-back:hover
+{
+    background: transparent;
+    border: none;
+    padding: 0px;
+    image: url(images/back-hover.svg);
+}
+
+#navigation-container #navigation-button-back:pressed
+{
+    background: transparent;
+    border: none;
+    padding: 0px;
+    image: url(images/back-pressed.svg);
+}
+
+#navigation-container #navigation-button-back:disabled
+{
+    background: transparent;
+    border: none;
+    padding: 0px;
+    image: url(images/back-disabled.svg);
+}
+
+#navigation-container #navigation-button-next
+{
+    background: transparent;
+    border: none;
+    padding: 0px;
+    image: url(images/forward-normal.svg);
+    min-width: 26px;
+    max-width: 26px;
+    min-height: 26px;
+    max-height: 26px;
+}
+
+#navigation-container #navigation-button-next:hover
+{
+    background: transparent;
+    border: none;
+    padding: 0px;
+    image: url(images/forward-hover.svg);
+}
+
+#navigation-container #navigation-button-next:pressed
+{
+    background: transparent;
+    border: none;
+    padding: 0px;
+    image: url(images/forward-pressed.svg);
+}
+
+#navigation-container #navigation-button-next:disabled
+{
+    background: transparent;
+    border: none;
+    padding: 0px;
+    image: url(images/forward-disabled.svg);
+}
+
+#navigation-container #navigation-button-home
+{
+    background: transparent;
+    border: none;
+    padding: 1px;
+    image: url(images/home-normal.svg);
+    min-width: 20px;
+    max-width: 20px;
+    min-height: 20px;
+    max-height: 20px;
+}
+
+#navigation-container #navigation-button-home:hover
+{
+    background: transparent;
+    border: none;
+    padding: 1px;
+    image: url(images/home-hover.svg);
+}
+
+#navigation-container #navigation-button-home:pressed
+{
+    background: transparent;
+    border: none;
+    padding: 1px;
+    image: url(images/home-pressed.svg);
+}
+
+#navigation-container #navigation-button-favorites
+{
+    background: transparent;
+    border: none;
+    padding: 1px;
+    image: url(images/star-normal.svg);
+    min-width: 20px;
+    max-width: 20px;
+    min-height: 20px;
+    max-height: 20px;
+}
+
+#navigation-container #navigation-button-favorites:hover
+{
+    background: transparent;
+    border: none;
+    padding: 1px;
+    image: url(images/star-hover.svg);
+}
+
+#navigation-container #navigation-button-favorites:pressed
+{
+    background: transparent;
+    border: none;
+    padding: 1px;
+    image: url(images/star-pressed.svg);
+}
+
+#navigation-container #navigation-button-supermenu
+{
+    background: transparent;
+    border: none;
+    padding: 1px;
+    image: url(images/gear-normal.svg);
+    min-width: 20px;
+    max-width: 20px;
+    min-height: 20px;
+    max-height: 20px;
+}
+
+#navigation-container #navigation-button-supermenu:hover
+{
+    background: transparent;
+    border: none;
+    padding: 1px;
+    image: url(images/gear-hover.svg);
+}
+
+#navigation-container #navigation-button-supermenu:pressed
+{
+    background: transparent;
+    border: none;
+    padding: 1px;
+    image: url(images/gear-pressed.svg);
+}
+
+#navigation-button-stop
+{
+    qproperty-themeIcon: "process-stop";
+}
+
+#navigation-button-reload
+{
+    qproperty-themeIcon: "view-refresh";
+}
+
+#navigation-button-addtab
+{
+    qproperty-themeIcon: "list-add";
+}
+
+#navigation-button-tools
+{
+    qproperty-themeIcon: "arrow-right-double";
+    qproperty-fallbackIcon: url(images/tools.svg);
+}
+
+#navigation-button-exitfullscreen
+{
+    qproperty-themeIcon: "view-restore";
+    qproperty-fallbackIcon: url(images/exit-fullscreen.svg);
+}
+
+#navigation-toolbutton-badge
+{
+    background: palette(dark);
+    color: palette(bright-text);
+    margin: 0px 1px;
+}
+
+ToolButton[button-id="button-downloads"]
+{
+    qproperty-themeIcon: "edit-download";
+}
+
+/*TabWidget*/
+TabBarTabMetrics
+{
+    qproperty-normalMaxWidth: 225;
+    qproperty-normalMinWidth: 60;
+    qproperty-activeMinWidth: 90;
+    qproperty-overflowedWidth: 75;
+}
+
+#tabbar
+{
+    qproperty-tabPadding: 4;
+    qproperty-baseColor: transparent;
+    background: transparent;
+    border: none;
+}
+
+#tabbar::tab
+{
+    height: 29px;
+    color: #000000;
+    border: 1px solid rgba(40, 60, 85, 150);
+    border-bottom: none;
+    border-top-left-radius: 2px;
+    border-top-right-radius: 2px;
+    margin-left: -1px;
+    padding-left: 4px;
+    padding-right: 4px;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 rgba(255, 255, 255, 135), stop:0.5 rgba(225, 235, 246, 115), stop:0.51 rgba(200, 216, 234, 115), stop:1 rgba(190, 208, 229, 115));
+}
+
+#tabbar::tab:first, #tabbar::tab:only-one
+{
+    margin-left: 0px;
+}
+
+#tabbar::tab:hover
+{
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 rgba(255, 255, 255, 215), stop:1 rgba(222, 236, 250, 200));
+}
+
+#tabbar::tab:selected
+{
+    border-color: rgba(40, 60, 85, 200);
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #f0f5fb, stop:0.6 #ffffff, stop:1 #ffffff);
+}
+
+TabIcon
+{
+    qproperty-leadingSpace: 6;
+}
+
+/* The images have the space at the edge of the tab built in */
+#combotabbar_tabs_close_button
+{
+    qproperty-buttonSize: 21px 16px;
+}
+
+#tabbar::close-button
+{
+    image: url(images/tab-close-normal.svg);
+}
+
+#tabbar::close-button:hover
+{
+    image: url(images/tab-close-hover.svg);
+}
+
+#tabbar::close-button:pressed
+{
+    image: url(images/tab-close-pressed.svg);
+}
+
+#navigation-container QScrollArea, #navigation-container TabScrollBar
+{
+    background: transparent;
+    border: none;
+}
+
+#tabbar-button-right
+{
+    qproperty-fallbackIcon: url(images/tab-right-arrow.svg);
+    qproperty-fixedsize: 15px 25px;
+}
+
+#tabbar-button-left
+{
+    qproperty-fallbackIcon: url(images/tab-left-arrow.svg);
+    qproperty-fixedsize: 15px 25px;
+}
+
+#tabwidget-button-opentabs
+{
+    qproperty-fallbackIcon: url(images/down.svg);
+    qproperty-fixedsize: 20px 25px;
+}
+
+#tabwidget-button-closedtabs
+{
+    qproperty-themeIcon: "user-trash-full";
+    qproperty-fixedsize: 22px 25px;
+}
+
+#navigation-container #tabwidget-button-addtab
+{
+    qproperty-fixedsize: 28px 26px;
+    border: 1px solid rgba(40, 60, 85, 130);
+    border-bottom: none;
+    border-radius: 0px;
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 rgba(255, 255, 255, 120), stop:0.5 rgba(225, 235, 246, 90), stop:0.51 rgba(200, 216, 234, 90), stop:1 rgba(190, 208, 229, 90));
+}
+
+#navigation-container #tabwidget-button-addtab:hover
+{
+    image: url(images/new-tab.svg);
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 rgba(255, 255, 255, 220), stop:1 rgba(222, 236, 250, 200));
+}
+
+/*IconProvider*/
+IconProvider
+{
+    qproperty-bookmarkIcon: url(images/star-a.svg);
+}
+
+/*LocationBar*/
+#locationbar
+{
+    qproperty-leftMargin: 25;
+}
+
+#navigation-container #locationbar, #navigation-container #websearchbar
+{
+    min-height: 22px;
+    color: #000000;
+    background: rgba(255, 255, 255, 205);
+    border: 1px solid rgba(40, 60, 85, 170);
+    selection-background-color: #3399ff;
+    selection-color: #ffffff;
+}
+
+#navigation-container #locationbar:hover, #navigation-container #websearchbar:hover
+{
+    background: rgba(255, 255, 255, 235);
+}
+
+#navigation-container #locationbar:focus, #navigation-container #websearchbar:focus
+{
+    background: #ffffff;
+}
+
+#locationbar-siteicon
+{
+    border-image: url(images/transp.png);
+    padding-left: 5px;
+    qproperty-fixedsize: 25px 16px;
+}
+
+#locationbar-goicon
+{
+    qproperty-fallbackIcon: url(images/goto.svg);
+    qproperty-fixedsize: 16px 16px;
+}
+
+#locationbar-searchicon
+{
+    qproperty-fallbackIcon: url(images/search.svg);
+    qproperty-fixedsize: 16px 16px;
+}
+
+#locationbar-reloadicon
+{
+    qproperty-fallbackIcon: url(images/reload.svg);
+    qproperty-fixedsize: 16px 16px;
+}
+
+#locationbar-stopicon
+{
+    qproperty-fallbackIcon: url(images/stop.svg);
+    qproperty-fixedsize: 16px 16px;
+}
+
+#locationbar-down-icon
+{
+    qproperty-fallbackIcon: url(images/down.svg);
+    qproperty-fixedsize: 12px 16px;
+}
+
+#locationbar-autofillicon
+{
+    qproperty-themeIcon: "user-identity";
+    qproperty-fallbackIcon: url(images/user.svg);
+    qproperty-fixedsize: 16px 16px;
+}
+
+#locationbar-bookmarkicon
+{
+    qproperty-themeIcon: "rating-unrated";
+    qproperty-fallbackIcon: url(images/star.svg);
+    qproperty-fixedsize: 16px 16px;
+}
+
+#locationbar-bookmarkicon[bookmarked="true"]
+{
+    qproperty-themeIcon: "rating";
+    qproperty-fallbackIcon: url(images/star-a.svg);
+    qproperty-fixedsize: 16px 16px;
+}
+
+/*WebSearchBar*/
+#websearchbar
+{
+    qproperty-leftMargin: 25;
+}
+
+#websearchbar-searchbutton
+{
+    qproperty-fixedsize: 22px 16px;
+    qproperty-themeIcon: "edit-find";
+}
+
+#websearchbar-searchprovider-combobox
+{
+    border-image: url(images/transp.png);
+    padding-left: 5px;
+    qproperty-fixedsize: 25px 16px;
+}
+
+/*BookmarksToolbar*/
+#bookmarksbar QToolButton
+{
+    border-image: url(images/transp.png);
+    border-width: 0px;
+    height: 15px;
+}
+
+#bookmarksbar, #bookmarksbar BookmarksToolbarButton {
+    padding: 0px;
+}
+
+/*SideBar*/
+#sidebar
+{
+    background: transparent;
+}
+
+/*SearchToolbar*/
+SearchToolBar #lineEdit[notfound="true"]
+{
+    background: #ff6666;
+}
+
+/*AboutDialog*/
+AboutDialog #label
+{
+    background: palette(window);
+}
+
+AboutDialog #textLabel
+{
+    background: palette(window);
+}
+
+/*DesktopNotification*/
+DesktopNotification
+{
+    background: #31363b;
+}
+
+DesktopNotification #frame
+{
+    border: 1px solid #696d71;
+    padding: 10px;
+}
+
+DesktopNotification #heading
+{
+    font: bold;
+    color: #c2c7c7;
+}
+
+DesktopNotification #text
+{
+    color: #e7ebeb;
+}
+
+/*BrowsingLibrary*/
+BrowsingLibrary #tabs
+{
+    qproperty-bgPixmap: url(images/library-bg.png);
+}
+
+BrowsingLibrary #frame
+{
+    background: url(images/library-bg.png);
+}
+
+/*JavaScript Dialogs*/
+#jsFrame
+{
+    background: url(images/semi-transp.png);
+}
+
+QFrame[js-frame="true"]
+{
+    border: 1px solid  black;
+    border-bottom: 0px;
+    background-color: white;
+}
+
+QFrame[js-frame2="true"]
+{
+    border: 1px solid  black;
+    border-top: 0px;
+    background-color: #f3f3f3;
+}

@@ -21,6 +21,7 @@
 #include "settings.h"
 #include "datapaths.h"
 #include "adblock/adblockplugin.h"
+#include "usbpasskey/usbpasskeyplugin.h"
 #include "../config.h"
 #include "desktopfile.h"
 #include "qml/qmlplugins.h"
@@ -148,7 +149,8 @@ bool Plugins::addPlugin(const QString &id)
 void Plugins::loadSettings()
 {
     QStringList defaultAllowedPlugins = {
-        QSL("internal:adblock")
+        QSL("internal:adblock"),
+        QSL("internal:usbpasskey")
     };
 
     // Enable KDE Frameworks Integration when running inside KDE session
@@ -159,6 +161,20 @@ void Plugins::loadSettings()
     Settings settings;
     settings.beginGroup(QSL("Plugin-Settings"));
     m_allowedPlugins = settings.value(QSL("AllowedPlugins"), defaultAllowedPlugins).toStringList();
+
+    // Profiles from before the passkey plugin was built in: enable it once, the user can still turn it off
+    if (!settings.value(QSL("UsbPasskeyBuiltIn"), false).toBool()) {
+        settings.setValue(QSL("UsbPasskeyBuiltIn"), true);
+        if (!m_allowedPlugins.contains(QSL("internal:usbpasskey"))) {
+            m_allowedPlugins.append(QSL("internal:usbpasskey"));
+            settings.setValue(QSL("AllowedPlugins"), m_allowedPlugins);
+        }
+    }
+
+    // The standalone build of the same plugin would answer every request a second time
+    m_allowedPlugins.removeIf([](const QString &id) {
+        return id.endsWith(QL1S("libUsbPasskey.so"));
+    });
     settings.endGroup();
 }
 
@@ -260,6 +276,7 @@ void Plugins::loadAvailablePlugins()
 
     // InternalPlugin
     registerAvailablePlugin(loadInternalPlugin(QSL("adblock")));
+    registerAvailablePlugin(loadInternalPlugin(QSL("usbpasskey")));
 
     for (const QString &dir : dirs) {
         const auto files = QDir(dir).entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot);
@@ -268,7 +285,7 @@ void Plugins::loadAvailablePlugins()
             const QString pluginPath = info.absoluteFilePath();
             if (info.isFile() && QLibrary::isLibrary(pluginPath)) {
                 // SharedLibraryPlugin
-                if (info.baseName() != QL1S("PyFalkon")) {
+                if (info.baseName() != QL1S("PyFalkon") && info.baseName() != QL1S("libUsbPasskey")) {
                     plugin = loadSharedLibraryPlugin(pluginPath);
                 }
             } else if (info.isDir()) {
@@ -385,6 +402,13 @@ Plugins::Plugin Plugins::loadInternalPlugin(const QString &name)
         plugin.pluginId = QSL("internal:adblock");
         plugin.internalInstance = new AdBlockPlugin(this);
         plugin.pluginSpec = createSpec(DesktopFile(QSL(":adblock/metadata.desktop")));
+        return plugin;
+    } else if (name == QL1S("usbpasskey")) {
+        Plugin plugin;
+        plugin.type = Plugin::InternalPlugin;
+        plugin.pluginId = QSL("internal:usbpasskey");
+        plugin.internalInstance = new UsbPasskeyPlugin(this);
+        plugin.pluginSpec = createSpec(DesktopFile(QSL(":usbpasskey/metadata.desktop")));
         return plugin;
     } else {
         return {};

@@ -28,6 +28,7 @@ class QSplitter;
 class QWebEngineHistoryItem;
 
 class ToolButton;
+class TabBar;
 class WebSearchBar;
 class BrowserWindow;
 class ReloadStopButton;
@@ -45,7 +46,10 @@ public:
     explicit NavigationBar(BrowserWindow* window);
     ~NavigationBar();
 
-    void setSplitterSizes(int locationBar, int websearchBar);
+    void setSplitterSizes(int locationBar, int tabBar, int websearchBar);
+
+    // Puts the tabs next to the address bar; null when they have their own row
+    void setTabBar(TabBar* tabBar);
 
     void setCurrentView(TabbedWebView *view);
 
@@ -94,6 +98,9 @@ private Q_SLOTS:
     void toolActionActivated();
 
 private:
+    bool eventFilter(QObject* obj, QEvent* event) override;
+
+    void updateLayoutMargins();
     void loadSettings();
     void reloadLayout();
     void loadHistoryItem(const QWebEngineHistoryItem &item);
@@ -102,6 +109,9 @@ private:
     BrowserWindow* m_window;
     QHBoxLayout* m_layout;
     QSplitter* m_navigationSplitter;
+    QWidget* m_tabBarArea;
+    TabBar* m_tabBar;
+    int m_layoutMargin;
     WebSearchBar* m_searchLine;
 
     Menu* m_menuBack;

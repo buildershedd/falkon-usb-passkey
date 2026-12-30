@@ -16,16 +16,27 @@
 * along with this program.  If not, see <http://www.gnu.org/licenses/>.
 * ============================================================ */
 #include "navigationcontainer.h"
+#include "navigationbar.h"
 #include "qzsettings.h"
 #include "tabbar.h"
 
+#include <QEvent>
 #include <QPainter>
 #include <QVBoxLayout>
 
 NavigationContainer::NavigationContainer(QWidget* parent)
     : QWidget(parent)
+    , m_navigationBar(nullptr)
     , m_tabBar(nullptr)
+    , m_activeTabColor(Qt::white)
+    , m_fullScreenColor(QColor(185, 209, 234))
 {
+    setObjectName(QSL("navigation-container"));
+
+    // libaero-qt gives widgets on glass its own stylesheet unless they already have one,
+    // and that would win over the browser theme
+    setStyleSheet(QSL("/* styled by the browser theme */"));
+
     m_layout = new QVBoxLayout(this);
     m_layout->setContentsMargins(0, 0, 0, 0);
     m_layout->setSpacing(0);
@@ -34,41 +45,114 @@ NavigationContainer::NavigationContainer(QWidget* parent)
     setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
 }
 
-void NavigationContainer::addWidget(QWidget* widget)
+void NavigationContainer::setBars(NavigationBar* navigationBar, TabBar* tabBar)
 {
-    m_layout->addWidget(widget);
-}
-
-void NavigationContainer::setTabBar(TabBar* tabBar)
-{
+    m_navigationBar = navigationBar;
     m_tabBar = tabBar;
-    m_layout->addWidget(m_tabBar);
+    m_layout->addWidget(m_navigationBar);
 
-    toggleTabsOnTop(qzSettings->tabsOnTop);
+    connect(m_tabBar, &ComboTabBar::tabsRepainted, this, &NavigationContainer::checkActiveTabRect);
+
+    updateTabBarPlacement();
 }
 
-void NavigationContainer::toggleTabsOnTop(bool enable)
+void NavigationContainer::updateTabBarPlacement()
 {
+    const bool ownRow = qzSettings->tabsOnSeparateRow || m_navigationBar->isHidden();
+    if (m_tabBarPlaced && ownRow == (m_layout->indexOf(m_tabBar) != -1)) {
+        return;
+    }
+    m_tabBarPlaced = true;
+
     setUpdatesEnabled(false);
 
-    m_layout->removeWidget(m_tabBar);
-    m_layout->insertWidget(enable ? 0 : m_layout->count(), m_tabBar);
-    m_layout->setContentsMargins(0, 0, 0, enable ? 2 : 0);
+    if (ownRow) {
+        m_navigationBar->setTabBar(nullptr);
+        m_layout->addWidget(m_tabBar);
+    } else {
+        m_layout->removeWidget(m_tabBar);
+        m_navigationBar->setTabBar(m_tabBar);
+    }
+
+    // Changing the parent hides the widget; this honors "hide tabs when there is only one"
+    m_tabBar->setVisible(true);
 
     setUpdatesEnabled(true);
+}
+
+QColor NavigationContainer::activeTabColor() const
+{
+    return m_activeTabColor;
+}
+
+void NavigationContainer::setActiveTabColor(const QColor &color)
+{
+    m_activeTabColor = color;
+    Q_EMIT activeTabRectChanged();
+}
+
+QColor NavigationContainer::fullScreenColor() const
+{
+    return m_fullScreenColor;
+}
+
+void NavigationContainer::setFullScreenColor(const QColor &color)
+{
+    m_fullScreenColor = color;
+    update();
+}
+
+QRect NavigationContainer::activeTabRect() const
+{
+    // The outline of a tab that is being dragged is not where its index says
+    if (!m_tabBar || !m_tabBar->isVisible() || m_tabBar->isDragInProgress()) {
+        return {};
+    }
+
+    const QRect rect = m_tabBar->tabRect(m_tabBar->currentIndex());
+    if (!rect.isValid()) {
+        return {};
+    }
+
+    const QRect mapped(m_tabBar->mapTo(this, rect.topLeft()), rect.size());
+    if (mapped.bottom() != height() - 1) {
+        return {};
+    }
+
+    return mapped.translated(pos());
+}
+
+bool NavigationContainer::event(QEvent* event)
+{
+    const bool result = QWidget::event(event);
+
+    if (event->type() == QEvent::LayoutRequest) {
+        Q_EMIT layoutChanged();
+    }
+
+    return result;
 }
 
 void NavigationContainer::paintEvent(QPaintEvent* event)
 {
     QWidget::paintEvent(event);
 
-    // Draw line at the bottom of navigation bar if tabs are on top
-    // To visually distinguish navigation bar from the page
+    // The header lies over the page in fullscreen, so it can't be see-through
+    if (window()->isFullScreen()) {
+        QLinearGradient gradient(0, 0, 0, height());
+        gradient.setColorAt(0, m_fullScreenColor.lighter(108));
+        gradient.setColorAt(1, m_fullScreenColor);
 
-    if (qzSettings->tabsOnTop) {
         QPainter p(this);
-        QRect lineRect(0, height() - 1, width(), 1);
-        QColor c = palette().window().color().darker(125);
-        p.fillRect(lineRect, c);
+        p.fillRect(rect(), gradient);
+    }
+}
+
+void NavigationContainer::checkActiveTabRect()
+{
+    const QRect rect = activeTabRect();
+    if (rect != m_lastActiveTabRect) {
+        m_lastActiveTabRect = rect;
+        Q_EMIT activeTabRectChanged();
     }
 }

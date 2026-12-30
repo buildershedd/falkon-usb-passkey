@@ -24,6 +24,8 @@
 #include "reloadstopbutton.h"
 #include "enhancedmenu.h"
 #include "tabwidget.h"
+#include "tabbar.h"
+#include "bookmarksmenu.h"
 #include "tabbedwebview.h"
 #include "webpage.h"
 #include "qzsettings.h"
@@ -36,6 +38,7 @@
 #include <QTimer>
 #include <QSplitter>
 #include <QHBoxLayout>
+#include <QEvent>
 #include <QStackedWidget>
 #include <QWebEngineHistory>
 #include <QMouseEvent>
@@ -60,16 +63,31 @@ static QIcon iconForPage(const QUrl &url, const QIcon &sIcon)
     return icon;
 }
 
+// Keeps a widget at its own height in the middle of a taller row
+static QWidget *centered(QWidget *widget)
+{
+    auto *area = new QWidget;
+    auto *layout = new QVBoxLayout(area);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->addStretch(1);
+    layout->addWidget(widget);
+    layout->addStretch(1);
+    return area;
+}
+
 NavigationBar::NavigationBar(BrowserWindow* window)
     : QWidget(window)
     , m_window(window)
+    , m_tabBar(nullptr)
+    , m_layoutMargin(0)
 {
     setObjectName(QSL("navigationbar"));
 
     m_layout = new QHBoxLayout(this);
     auto contentsMargin = style()->pixelMetric(QStyle::PM_ToolBarItemMargin, nullptr, this)
                         + style()->pixelMetric(QStyle::PM_ToolBarFrameWidth, nullptr, this);
-    m_layout->setContentsMargins(contentsMargin, contentsMargin, contentsMargin, contentsMargin);
+    m_layoutMargin = contentsMargin;
+    updateLayoutMargins();
     m_layout->setSpacing(style()->pixelMetric(QStyle::PM_ToolBarItemSpacing, nullptr, this));
     setLayout(m_layout);
 
@@ -99,6 +117,7 @@ NavigationBar::NavigationBar(BrowserWindow* window)
     backNextLayout->addWidget(m_buttonBack);
     backNextLayout->addWidget(m_buttonForward);
     auto *backNextWidget = new QWidget(this);
+    backNextWidget->setObjectName(QSL("navigation-backforward"));
     backNextWidget->setLayout(backNextLayout);
 
     m_reloadStop = new ReloadStopButton(this);
@@ -110,6 +129,18 @@ NavigationBar::NavigationBar(BrowserWindow* window)
     buttonHome->setToolbarButtonLook(true);
     buttonHome->setAutoRaise(true);
     buttonHome->setFocusPolicy(Qt::NoFocus);
+
+    auto *buttonFavorites = new ToolButton(this);
+    buttonFavorites->setObjectName("navigation-button-favorites");
+    buttonFavorites->setPopupMode(QToolButton::InstantPopup);
+    buttonFavorites->setToolbarButtonLook(true);
+    buttonFavorites->setToolTip(tr("Bookmarks"));
+    buttonFavorites->setAutoRaise(true);
+    buttonFavorites->setFocusPolicy(Qt::NoFocus);
+    buttonFavorites->setShowMenuInside(true);
+    auto *menuFavorites = new BookmarksMenu(this);
+    menuFavorites->setMainWindow(m_window);
+    buttonFavorites->setMenu(menuFavorites);
 
     auto *buttonAddTab = new ToolButton(this);
     buttonAddTab->setObjectName("navigation-button-addtab");
@@ -155,11 +186,28 @@ NavigationBar::NavigationBar(BrowserWindow* window)
     m_searchLine = new WebSearchBar(m_window);
 
     m_navigationSplitter = new QSplitter(this);
-    m_navigationSplitter->addWidget(m_window->tabWidget()->locationBars());
+    m_navigationSplitter->setObjectName(QSL("navigation-splitter"));
+    m_navigationSplitter->setHandleWidth(6);
+    m_navigationSplitter->addWidget(centered(m_window->tabWidget()->locationBars()));
+
+    // Tabs stand on the bottom edge of the row
+    m_tabBarArea = new QWidget(this);
+    auto *tabBarLayout = new QVBoxLayout(m_tabBarArea);
+    tabBarLayout->setContentsMargins(0, 0, 0, 0);
+    tabBarLayout->setSpacing(0);
+    tabBarLayout->addStretch(1);
+    m_tabBarArea->setMinimumWidth(120);
+    m_tabBarArea->hide();
+    m_navigationSplitter->addWidget(m_tabBarArea);
+
     m_navigationSplitter->addWidget(m_searchLine);
 
-    m_navigationSplitter->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Maximum);
+    m_navigationSplitter->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     m_navigationSplitter->setCollapsible(0, false);
+    m_navigationSplitter->setCollapsible(1, false);
+    m_navigationSplitter->setStretchFactor(0, 0);
+    m_navigationSplitter->setStretchFactor(1, 1);
+    m_navigationSplitter->setStretchFactor(2, 0);
 
     m_exitFullscreen = new ToolButton(this);
     m_exitFullscreen->setObjectName("navigation-button-exitfullscreen");
@@ -192,6 +240,7 @@ NavigationBar::NavigationBar(BrowserWindow* window)
     addWidget(backNextWidget, QSL("button-backforward"), tr("Back and Forward buttons"));
     addWidget(m_reloadStop, QSL("button-reloadstop"), tr("Reload button"));
     addWidget(buttonHome, QSL("button-home"), tr("Home button"));
+    addWidget(buttonFavorites, QSL("button-favorites"), tr("Bookmarks button"));
     addWidget(buttonAddTab, QSL("button-addtab"), tr("Add tab button"));
     addWidget(m_navigationSplitter, QSL("locationbar"), tr("Address and Search bar"));
     addWidget(buttonTools, QSL("button-tools"), tr("Tools button"));
@@ -205,19 +254,43 @@ NavigationBar::~NavigationBar()
     setCurrentView(nullptr);
 }
 
-void NavigationBar::setSplitterSizes(int locationBar, int websearchBar)
+void NavigationBar::setSplitterSizes(int locationBar, int tabBar, int websearchBar)
 {
-    QList<int> sizes;
+    m_navigationSplitter->setSizes({locationBar, tabBar, websearchBar});
+}
 
-    if (locationBar == 0) {
-        int splitterWidth = m_navigationSplitter->width();
-        sizes << (int)((double)splitterWidth * .80) << (int)((double)splitterWidth * .20);
-    }
-    else {
-        sizes << locationBar << websearchBar;
+void NavigationBar::setTabBar(TabBar* tabBar)
+{
+    if (m_tabBar) {
+        m_tabBar->removeEventFilter(this);
+        m_tabBarArea->layout()->removeWidget(m_tabBar);
     }
 
-    m_navigationSplitter->setSizes(sizes);
+    m_tabBar = tabBar;
+
+    if (m_tabBar) {
+        m_tabBarArea->layout()->addWidget(m_tabBar);
+        m_tabBar->installEventFilter(this);
+    }
+
+    m_tabBarArea->setVisible(m_tabBar);
+    updateLayoutMargins();
+}
+
+bool NavigationBar::eventFilter(QObject* obj, QEvent* event)
+{
+    // Give the space to the address bar when the tabs are hidden
+    if (obj == m_tabBar && (event->type() == QEvent::ShowToParent || event->type() == QEvent::HideToParent)) {
+        m_tabBarArea->setVisible(!m_tabBar->isHidden());
+    }
+
+    return QWidget::eventFilter(obj, event);
+}
+
+void NavigationBar::updateLayoutMargins()
+{
+    // Tabs in this row have to touch the page below
+    m_layout->setContentsMargins(m_layoutMargin, m_layoutMargin, m_layoutMargin, m_tabBar ? 0 : m_layoutMargin);
 }
 
 void NavigationBar::setCurrentView(TabbedWebView *view)
@@ -283,13 +356,13 @@ void NavigationBar::setSuperMenuVisible(bool visible)
 
 int NavigationBar::layoutMargin() const
 {
-    // NOTE: This assumes margins are always the same.
-    return m_layout->contentsMargins().left();
+    return m_layoutMargin;
 }
 
 void NavigationBar::setLayoutMargin(int margin)
 {
-    m_layout->setContentsMargins(margin, margin, margin, margin);
+    m_layoutMargin = margin;
+    updateLayoutMargins();
 }
 
 int NavigationBar::layoutSpacing() const
@@ -531,18 +604,16 @@ void NavigationBar::loadSettings()
 {
     const QStringList defaultIds = {
         QSL("button-backforward"),
-        QSL("button-reloadstop"),
-        QSL("button-home"),
         QSL("locationbar"),
         QSL("button-downloads"),
-        QSL("adblock-icon"),
-        QSL("button-tools")
+        QSL("button-home"),
+        QSL("button-favorites")
     };
 
     Settings settings;
     settings.beginGroup(QSL("NavigationBar"));
     m_layoutIds = settings.value(QSL("Layout"), defaultIds).toStringList();
-    m_searchLine->setVisible(settings.value(QSL("ShowSearchBar"), true).toBool());
+    m_searchLine->setVisible(settings.value(QSL("ShowSearchBar"), false).toBool());
     settings.endGroup();
 
     m_layoutIds.removeDuplicates();
@@ -596,9 +667,9 @@ void NavigationBar::reloadLayout()
     m_layout->addWidget(m_supMenu);
 
     // Make sure search bar is visible
-    if (m_searchLine->isVisible() && m_navigationSplitter->sizes().at(1) == 0) {
-        const int locationBarSize = m_navigationSplitter->sizes().at(0);
-        setSplitterSizes(locationBarSize - 50, 50);
+    if (m_searchLine->isVisible() && m_navigationSplitter->sizes().at(2) == 0) {
+        const QList<int> sizes = m_navigationSplitter->sizes();
+        setSplitterSizes(sizes.at(0) - 50, sizes.at(1), 50);
     }
 
     if (m_window->isFullScreen()) {

@@ -559,7 +559,7 @@ void ComboTabBar::insertCloseButton(int index)
     }
 
     QAbstractButton* closeButton = new CloseButton(this);
-    closeButton->setFixedSize(closeButtonSize());
+    closeButton->setFixedSize(closeButton->sizeHint());
     closeButton->setToolTip(m_closeButtonsToolTip);
     connect(closeButton, &QAbstractButton::clicked, this, &ComboTabBar::closeTabFromButton);
     m_mainTabBar->setTabButton(index, closeButtonPosition(), closeButton);
@@ -1257,6 +1257,16 @@ void TabBarHelper::initStyleBaseOption(QStyleOptionTabBarBase *optTabBase, QTabB
     }
 }
 
+// Styles center the title, but it belongs next to the icon
+void TabBarHelper::drawTab(QStylePainter *painter, const QStyleOptionTab &tab)
+{
+    painter->drawControl(QStyle::CE_TabBarTabShape, tab);
+
+    const QRect rect = style()->subElementRect(QStyle::SE_TabBarTabText, &tab, this);
+    painter->drawItemText(rect, Qt::AlignLeading | Qt::AlignVCenter | Qt::TextShowMnemonic, tab.palette,
+                          tab.state & QStyle::State_Enabled, tab.text, QPalette::WindowText);
+}
+
 // Adapted from qtabbar.cpp
 // Note: doesn't support vertical tabs
 void TabBarHelper::paintEvent(QPaintEvent *)
@@ -1315,7 +1325,7 @@ void TabBarHelper::paintEvent(QPaintEvent *)
             tab.state &= ~QStyle::State_MouseOver;
         }
 
-        p.drawControl(QStyle::CE_TabBarTab, tab);
+        drawTab(&p, tab);
     }
 
     // Draw the selected tab last to get it "on top"
@@ -1341,14 +1351,14 @@ void TabBarHelper::paintEvent(QPaintEvent *)
             // Let's just move it outside rect(), it appears to work
             QStyleOptionTab tb = tab;
             tb.rect.moveRight((rect().x() + rect().width()) * 2);
-            p.drawControl(QStyle::CE_TabBarTab, tb);
+            drawTab(&p, tb);
 
             // Draw the tab without selected state
             tab.state = tab.state & ~QStyle::State_Selected;
         }
 
         if (!m_movingTab || !m_movingTab->isVisible()) {
-            p.drawControl(QStyle::CE_TabBarTab, tab);
+            drawTab(&p, tab);
         } else {
             int taboverlap = style()->pixelMetric(QStyle::PM_TabBarTabOverlap, nullptr, this);
             m_movingTab->setGeometry(tab.rect.adjusted(-taboverlap, 0, taboverlap, 0));
@@ -1363,7 +1373,7 @@ void TabBarHelper::paintEvent(QPaintEvent *)
                 tab.position = QStyleOptionTab::OnlyOneTab;
             }
             tab.rect.moveTopLeft(QPoint(taboverlap, 0));
-            p.drawControl(QStyle::CE_TabBarTab, tab);
+            drawTab(&p, tab);
             m_movingTab->m_pixmap = grabImage;
             m_movingTab->update();
         }
@@ -1381,6 +1391,8 @@ void TabBarHelper::paintEvent(QPaintEvent *)
         }
         QzTools::paintDropIndicator(this, r);
     }
+
+    Q_EMIT m_comboTabBar->tabsRepainted();
 }
 
 void TabBarHelper::mousePressEvent(QMouseEvent* event)
@@ -1806,9 +1818,18 @@ CloseButton::CloseButton(QWidget* parent)
 QSize CloseButton::sizeHint() const
 {
     ensurePolished();
+    if (m_buttonSize.isValid()) {
+        return m_buttonSize;
+    }
     int width = style()->pixelMetric(QStyle::PM_TabCloseIndicatorWidth, nullptr, this);
     int height = style()->pixelMetric(QStyle::PM_TabCloseIndicatorHeight, nullptr, this);
     return QSize(width, height);
+}
+
+void CloseButton::setButtonSize(const QSize &size)
+{
+    m_buttonSize = size;
+    setFixedSize(size);
 }
 
 void CloseButton::enterEvent(QEnterEvent* event)

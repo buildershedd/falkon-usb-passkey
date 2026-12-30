@@ -11,7 +11,7 @@ set(RELEASE_SERVICE_VERSION "${RELEASE_SERVICE_VERSION_MAJOR}.${RELEASE_SERVICE_
 project(Falkon VERSION ${RELEASE_SERVICE_VERSION})
 
 set(KF_MAJOR_VERSION "6")
-set(QT_MIN_VERSION "6.4.0")
+set(QT_MIN_VERSION "6.12.0")
 set(KF_MIN_VERSION "5.240.0")
 
 # Find ECM, with nice error handling in case of failure
@@ -104,6 +104,13 @@ find_package(OpenSSL REQUIRED)
 
 # Mandatory: KF6
 find_package(KF6 REQUIRED COMPONENTS Archive)
+
+# Mandatory: libaero-qt (glass window, Aero style) and SARibbon (command ribbon)
+# AeroQt's package file does not look up its own dependencies
+find_package(Qt6 ${QT_MIN_VERSION} REQUIRED COMPONENTS Svg UiPlugin)
+find_package(KF6 REQUIRED COMPONENTS Config WidgetsAddons WindowSystem FrameworkIntegration KIO)
+find_package(AeroQt CONFIG REQUIRED)
+find_package(SARibbonBar CONFIG REQUIRED)
 
 # KF5I18n: Mandatory with downloaded translations (only for ki18n_install)
 if (EXISTS "${CMAKE_SOURCE_DIR}/po")

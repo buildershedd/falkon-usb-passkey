@@ -62,7 +62,7 @@ public:
 
     // Browser-Tabs-Settings
     Qz::NewTabPositionFlags newTabPosition;
-    bool tabsOnTop;
+    bool tabsOnSeparateRow;
     bool openPopupsInTabs;
     bool blockAutomaticPopups;
     bool alwaysSwitchTabsWithWheel;

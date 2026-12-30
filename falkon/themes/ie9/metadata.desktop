@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Internet Explorer 9
+Comment=Glass window with the address bar and the tabs in one row, like Internet Explorer 9
+
+Icon=theme.png
+Type=Service
+X-Falkon-Type=Theme
+
+X-Falkon-Author=buildershedd
+X-Falkon-Email=
+X-Falkon-Version=1.0
+X-Falkon-License=GNU General Public License, version 3

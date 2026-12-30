@@ -1,6 +1,6 @@
 add_definitions(-DFALKON_SHAREDLIBRARY)
 
-set(CMAKE_CXX_STANDARD 14) # Enable C++14, with cmake >= 3.1
+set(CMAKE_CXX_STANDARD 17) # Required by Qt 6 and libaero-qt
 set(CMAKE_CXX_EXTENSIONS OFF) # Don't enable gcc-specific extensions
 
 set(SRCS
@@ -120,6 +120,7 @@ set(SRCS ${SRCS}
     navigation/completer/locationcompletermodel.cpp
     navigation/completer/locationcompleterrefreshjob.cpp
     navigation/completer/locationcompleterview.cpp
+    navigation/commandribbon.cpp
     navigation/downicon.cpp
     navigation/goicon.cpp
     navigation/locationbar.cpp
@@ -267,6 +268,8 @@ set(SRCS ${SRCS}
     tools/toolbutton.cpp
     tools/treewidget.cpp
     tools/wheelhelper.cpp
+    usbpasskey/usbpasskeyplugin.cpp
+    usbpasskey/webauthdialog.cpp
     webengine/javascript/autofilljsobject.cpp
     webengine/javascript/externaljsobject.cpp
     webengine/loadrequest.cpp
@@ -359,6 +362,7 @@ set(SRCS ${SRCS}
     navigation/completer/locationcompletermodel.h
     navigation/completer/locationcompleterrefreshjob.h
     navigation/completer/locationcompleterview.h
+    navigation/commandribbon.h
     navigation/downicon.h
     navigation/goicon.h
     navigation/locationbar.h
@@ -506,6 +510,8 @@ set(SRCS ${SRCS}
     tools/toolbutton.h
     tools/treewidget.h
     tools/wheelhelper.h
+    usbpasskey/usbpasskeyplugin.h
+    usbpasskey/webauthdialog.h
     webengine/javascript/autofilljsobject.h
     webengine/javascript/externaljsobject.h
     webengine/loadrequest.h
@@ -595,6 +601,7 @@ qt_add_resources(SRCS
     data/icons.qrc
     data/breeze-fallback.qrc
     adblock/adblock.qrc
+    usbpasskey/usbpasskey.qrc
 )
 
 add_library(FalkonPrivate SHARED ${SRCS} ${LOGGING_SRCS})
@@ -613,6 +620,8 @@ target_link_libraries(FalkonPrivate
     Qt6::QuickWidgets
     Qt6::WebChannel
     KF6::Archive
+    AeroQt::AeroQt
+    SARibbonBar::SARibbonBar
     ${OPENSSL_CRYPTO_LIBRARY}
 )
 

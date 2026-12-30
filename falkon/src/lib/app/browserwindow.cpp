@@ -49,7 +49,7 @@
 #include "settings.h"
 #include "qzsettings.h"
 #include "speeddial.h"
-#include "menubar.h"
+#include "commandribbon.h"
 #include "bookmarkstools.h"
 #include "bookmarksmenu.h"
 #include "historymenu.h"
@@ -60,6 +60,8 @@
 #include "profilemanager.h"
 
 #include <algorithm>
+
+#include <AeroQt/insetwindow.h>
 
 #include <QKeyEvent>
 #include <QSplitter>
@@ -77,6 +79,8 @@
 #include <QCollator>
 #include <QTemporaryFile>
 #include <QActionGroup>
+#include <QPainter>
+#include <QWindow>
 #include <QStringConverter>
 
 #ifdef QZ_WS_X11
@@ -348,6 +352,7 @@ void BrowserWindow::setupUi()
 
     const QStringList keys = {
         QSL("LocationBarWidth"),
+        QSL("TabBarWidth"),
         QSL("WebSearchBarWidth"),
         QSL("SideBarWidth"),
         QSL("WebViewWidth"),
@@ -380,15 +385,32 @@ void BrowserWindow::setupUi()
     m_tabMruModel->setSourceModel(m_tabModel);
 
     m_navigationContainer = new NavigationContainer(this);
-    m_navigationContainer->addWidget(m_navigationToolbar);
-    m_navigationContainer->addWidget(m_bookmarksToolbar);
-    m_navigationContainer->setTabBar(m_tabWidget->tabBar());
+    m_navigationContainer->setBars(m_navigationToolbar, m_tabWidget->tabBar());
+    connect(m_navigationContainer, &NavigationContainer::layoutChanged, this, &BrowserWindow::updateHeader);
+    connect(m_navigationContainer, &NavigationContainer::activeTabRectChanged, this, [this]() {
+        update(0, m_navigationContainer->geometry().bottom() + 1, width(), 4);
+    });
+
+    // Toolbars between the glass header and the page
+    m_toolbarArea = new QWidget(this);
+    m_toolbarArea->setObjectName(QSL("toolbar-area"));
+    m_ribbon = new CommandRibbon(m_toolbarArea);
+    m_ribbon->hide();
+    auto *toolbarLayout = new QVBoxLayout(m_toolbarArea);
+    toolbarLayout->setContentsMargins(0, 0, 0, 0);
+    toolbarLayout->setSpacing(0);
+    toolbarLayout->addWidget(m_ribbon);
+    toolbarLayout->addWidget(m_bookmarksToolbar);
 
     m_mainSplitter->addWidget(m_tabWidget);
     m_mainSplitter->setCollapsible(0, false);
 
-    m_mainLayout->addWidget(m_navigationContainer);
-    m_mainLayout->addWidget(m_mainSplitter);
+    m_mainLayout->addWidget(m_toolbarArea);
+    m_mainLayout->addWidget(m_mainSplitter, 1);
+
+    // The header becomes a part of the glass window frame
+    Aero::makeInsetWindow(this, widget, m_navigationContainer, nullptr);
+    qApp->installEventFilter(this);
 
     m_statusBar = new StatusBar(this);
     m_statusBar->setObjectName(QSL("mainwindow-statusbar"));
@@ -458,10 +480,8 @@ void BrowserWindow::setupMenu()
 
     m_mainMenu = macMainMenu;
 #else
-    setMenuBar(new MenuBar(this));
-
     m_mainMenu = new MainMenu(this, this);
-    m_mainMenu->initMenuBar(menuBar());
+    m_mainMenu->initRibbon(m_ribbon);
 #endif
     m_mainMenu->initSuperMenu(m_superMenu);
 
@@ -547,7 +567,13 @@ QHash<QString, QVariant> BrowserWindow::saveUiState()
 
     QHash<QString, QVariant> state;
     state[QSL("LocationBarWidth")] = m_navigationToolbar->splitter()->sizes().at(0);
-    state[QSL("WebSearchBarWidth")] = m_navigationToolbar->splitter()->sizes().at(1);
+    // Hidden parts have no size, keep the default for them
+    if (const int width = m_navigationToolbar->splitter()->sizes().at(1)) {
+        state[QSL("TabBarWidth")] = width;
+    }
+    if (const int width = m_navigationToolbar->splitter()->sizes().at(2)) {
+        state[QSL("WebSearchBarWidth")] = width;
+    }
     state[QSL("SideBarWidth")] = m_sideBarWidth;
     state[QSL("WebViewWidth")] = m_webViewWidth;
     state[QSL("SideBar")] = m_sideBarManager->activeSideBar();
@@ -556,9 +582,10 @@ QHash<QString, QVariant> BrowserWindow::saveUiState()
 
 void BrowserWindow::restoreUiState(const QHash<QString, QVariant> &state)
 {
-    const int locationBarWidth = state.value(QSL("LocationBarWidth"), 480).toInt();
+    const int locationBarWidth = state.value(QSL("LocationBarWidth"), 400).toInt();
+    const int tabBarWidth = state.value(QSL("TabBarWidth"), 800).toInt();
     const int websearchBarWidth = state.value(QSL("WebSearchBarWidth"), 140).toInt();
-    m_navigationToolbar->setSplitterSizes(locationBarWidth, websearchBarWidth);
+    m_navigationToolbar->setSplitterSizes(locationBarWidth, tabBarWidth, websearchBarWidth);
 
     m_sideBarWidth = state.value(QSL("SideBarWidth"), 250).toInt();
     m_webViewWidth = state.value(QSL("WebViewWidth"), 2000).toInt();
@@ -618,14 +645,11 @@ void BrowserWindow::loadSettings()
     statusBar()->setVisible(!isFullScreen() && showStatusBar);
     m_bookmarksToolbar->setVisible(showBookmarksToolbar);
     m_navigationToolbar->setVisible(showNavigationToolbar);
+    m_navigationContainer->updateTabBarPlacement();
 
-#ifndef Q_OS_MACOS
     m_menuBarVisible = showMenuBar;
-    menuBar()->setVisible(!isFullScreen() && showMenuBar);
-#endif
+    updateRibbon();
 
-    m_navigationToolbar->setSuperMenuVisible(isFullScreen() || !showMenuBar);
-    
     if (m_profileNameVisible != showProfileName) {
         m_profileNameVisible = showProfileName;
         currentTabChanged();
@@ -890,23 +914,33 @@ void BrowserWindow::saveSideBarSettings()
 
 void BrowserWindow::toggleShowMenubar()
 {
-#ifdef Q_OS_MACOS
-    // We use one shared global menubar on Mac that can't be hidden
-    return;
-#endif
+    m_menuBarVisible = !m_menuBarVisible;
+    m_ribbonPeeking = false;
+    updateRibbon();
 
-    setUpdatesEnabled(false);
+    Settings().setValue(QSL("Browser-View-Settings/showMenubar"), m_menuBarVisible);
 
-    menuBar()->setVisible(!menuBar()->isVisible());
-    m_navigationToolbar->setSuperMenuVisible(!menuBar()->isVisible());
-
-    setUpdatesEnabled(true);
-
-    Settings().setValue(QSL("Browser-View-Settings/showMenubar"), menuBar()->isVisible());
-
-    // Make sure we show Navigation Toolbar when Menu Bar is hidden
-    if (!m_navigationToolbar->isVisible() && !menuBar()->isVisible()) {
+    // Make sure we show Navigation Toolbar when the ribbon is hidden
+    if (m_navigationToolbar->isHidden() && !m_menuBarVisible) {
         toggleShowNavigationToolbar();
+    }
+}
+
+bool BrowserWindow::isMenuBarVisible() const
+{
+    return m_menuBarVisible;
+}
+
+void BrowserWindow::updateRibbon()
+{
+    m_ribbon->setVisible(m_menuBarVisible || m_ribbonPeeking);
+}
+
+void BrowserWindow::setRibbonPeeking(bool peeking)
+{
+    if (m_ribbonPeeking != peeking) {
+        m_ribbonPeeking = peeking;
+        updateRibbon();
     }
 }
 
@@ -938,24 +972,27 @@ void BrowserWindow::toggleShowNavigationToolbar()
 {
     setUpdatesEnabled(false);
 
-    m_navigationToolbar->setVisible(!m_navigationToolbar->isVisible());
+    m_navigationToolbar->setVisible(m_navigationToolbar->isHidden());
+    m_navigationContainer->updateTabBarPlacement();
 
     setUpdatesEnabled(true);
 
-    Settings().setValue(QSL("Browser-View-Settings/showNavigationToolbar"), m_navigationToolbar->isVisible());
+    Settings().setValue(QSL("Browser-View-Settings/showNavigationToolbar"), !m_navigationToolbar->isHidden());
 
-#ifndef Q_OS_MACOS
-    // Make sure we show Menu Bar when Navigation Toolbar is hidden
-    if (!m_navigationToolbar->isVisible() && !menuBar()->isVisible()) {
+    // Make sure we show the ribbon when Navigation Toolbar is hidden
+    if (m_navigationToolbar->isHidden() && !m_menuBarVisible) {
         toggleShowMenubar();
     }
-#endif
 }
 
-void BrowserWindow::toggleTabsOnTop(bool enable)
+void BrowserWindow::toggleTabsOnSeparateRow(bool enable)
 {
-    qzSettings->tabsOnTop = enable;
-    m_navigationContainer->toggleTabsOnTop(enable);
+    qzSettings->tabsOnSeparateRow = enable;
+
+    const auto windows = mApp->windows();
+    for (BrowserWindow *window : windows) {
+        window->m_navigationContainer->updateTabBarPlacement();
+    }
 }
 
 void BrowserWindow::toggleFullScreen()
@@ -1078,15 +1115,13 @@ void BrowserWindow::createToolbarsMenu(QMenu* menu)
 
     QAction* action;
 
-#ifndef Q_OS_MACOS
-    action = menu->addAction(tr("&Menu Bar"), this, &BrowserWindow::toggleShowMenubar);
+    action = menu->addAction(tr("&Command Ribbon"), this, &BrowserWindow::toggleShowMenubar);
     action->setCheckable(true);
-    action->setChecked(menuBar()->isVisible());
-#endif
+    action->setChecked(m_menuBarVisible);
 
     action = menu->addAction(tr("&Navigation Toolbar"), this, &BrowserWindow::toggleShowNavigationToolbar);
     action->setCheckable(true);
-    action->setChecked(m_navigationToolbar->isVisible());
+    action->setChecked(!m_navigationToolbar->isHidden());
 
     action = menu->addAction(tr("&Bookmarks Toolbar"), this, &BrowserWindow::toggleShowBookmarksToolbar);
     action->setCheckable(true);
@@ -1094,9 +1129,9 @@ void BrowserWindow::createToolbarsMenu(QMenu* menu)
 
     menu->addSeparator();
 
-    action = menu->addAction(tr("&Tabs on Top"), this, SLOT(toggleTabsOnTop(bool)));
+    action = menu->addAction(tr("Show &Tabs on a Separate Row"), this, SLOT(toggleTabsOnSeparateRow(bool)));
     action->setCheckable(true);
-    action->setChecked(qzSettings->tabsOnTop);
+    action->setChecked(qzSettings->tabsOnSeparateRow);
 
     addActions(menu->actions());
 }
@@ -1168,6 +1203,12 @@ void BrowserWindow::addTab()
 
 void BrowserWindow::webSearch()
 {
+    // The address bar is also the search bar unless there is a separate one
+    if (m_navigationToolbar->webSearchBar()->isHidden()) {
+        openLocation();
+        return;
+    }
+
     m_navigationToolbar->webSearchBar()->setFocus();
     m_navigationToolbar->webSearchBar()->selectAll();
 }
@@ -1223,6 +1264,7 @@ void BrowserWindow::showNavigationWithFullScreen()
     }
 
     m_navigationContainer->show();
+    m_navigationContainer->raise();
 }
 
 void BrowserWindow::hideNavigationWithFullScreen()
@@ -1252,27 +1294,19 @@ bool BrowserWindow::event(QEvent *event)
         if (!(e->oldState() & Qt::WindowFullScreen) && windowState() & Qt::WindowFullScreen) {
             // Enter fullscreen
             m_statusBarVisible = m_statusBar->isVisible();
-#ifndef Q_OS_MACOS
-            m_menuBarVisible = menuBar()->isVisible();
-            menuBar()->hide();
-#endif
             m_statusBar->hide();
+            m_ribbonPeeking = false;
+            updateRibbon();
+            m_toolbarArea->hide();
 
             m_navigationContainer->hide();
             m_navigationToolbar->enterFullScreen();
-
-            // Show main menu button since menubar is hidden
-            m_navigationToolbar->setSuperMenuVisible(true);
         }
         else if (e->oldState() & Qt::WindowFullScreen && !(windowState() & Qt::WindowFullScreen)) {
             // Leave fullscreen
             m_statusBar->setVisible(m_statusBarVisible);
-#ifndef Q_OS_MACOS
-            menuBar()->setVisible(m_menuBarVisible);
-#endif
-
+            m_toolbarArea->show();
             m_navigationContainer->show();
-            m_navigationToolbar->setSuperMenuVisible(!m_menuBarVisible);
             m_navigationToolbar->leaveFullScreen();
             m_htmlFullScreenView = nullptr;
         }
@@ -1280,9 +1314,88 @@ bool BrowserWindow::event(QEvent *event)
         if (m_hideNavigationTimer) {
             m_hideNavigationTimer->stop();
         }
+
+        updateHeader();
     }
 
     return QMainWindow::event(event);
+}
+
+void BrowserWindow::updateHeader()
+{
+    // libaero-qt reserves space for the header even in fullscreen, where it only slides over the page
+    if (isFullScreen()) {
+        setContentsMargins(0, 0, 0, 0);
+    }
+}
+
+bool BrowserWindow::eventFilter(QObject* obj, QEvent* event)
+{
+    // Tapping Alt shows the ribbon until it was used, like the classic menu in Internet Explorer.
+    // Only look at keys sent to the native window: widgets get the same events once more,
+    // and pages send back the keys they didn't use.
+    switch (event->type()) {
+    case QEvent::KeyPress: {
+        auto *e = static_cast<QKeyEvent*>(event);
+        if (obj != windowHandle() || e->isAutoRepeat()) {
+            break;
+        }
+        m_altPressed = e->key() == Qt::Key_Alt && !(e->modifiers() & ~Qt::AltModifier)
+            && !isFullScreen() && !(locationBar() && locationBar()->isCompleterVisible());
+        if (e->key() == Qt::Key_Escape && m_ribbonPeeking && !QApplication::activePopupWidget()) {
+            setRibbonPeeking(false);
+            return true;
+        }
+        break;
+    }
+
+    case QEvent::KeyRelease:
+        if (obj == windowHandle() && m_altPressed && static_cast<QKeyEvent*>(event)->key() == Qt::Key_Alt) {
+            m_altPressed = false;
+            if (!m_menuBarVisible) {
+                setRibbonPeeking(!m_ribbonPeeking);
+            }
+        }
+        break;
+
+    case QEvent::MouseButtonPress:
+        m_altPressed = false;
+        if (m_ribbonPeeking && !QApplication::activePopupWidget()) {
+            auto *widget = qobject_cast<QWidget*>(obj);
+            if (widget && widget != m_ribbon && !m_ribbon->isAncestorOf(widget)) {
+                setRibbonPeeking(false);
+            }
+        }
+        break;
+
+    case QEvent::Wheel:
+        m_altPressed = false;
+        break;
+
+    case QEvent::WindowDeactivate:
+        if (obj == this) {
+            m_altPressed = false;
+        }
+        break;
+
+    default:
+        break;
+    }
+
+    return QMainWindow::eventFilter(obj, event);
+}
+
+void BrowserWindow::paintEvent(QPaintEvent* event)
+{
+    QMainWindow::paintEvent(event);
+
+    // Open the frame line below the active tab, so that the tab and the page are one piece
+    const QRect tab = m_navigationContainer->activeTabRect();
+    if (tab.isValid() && !isFullScreen()) {
+        const int top = m_navigationContainer->geometry().bottom() + 1;
+        QPainter p(this);
+        p.fillRect(tab.left() + 1, top, tab.width() - 2, contentsRect().top() - top, m_navigationContainer->activeTabColor());
+    }
 }
 
 void BrowserWindow::resizeEvent(QResizeEvent* event)

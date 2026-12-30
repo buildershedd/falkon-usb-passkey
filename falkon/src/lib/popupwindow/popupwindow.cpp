@@ -164,7 +164,7 @@ PopupWindow::PopupWindow(PopupWebView* view)
 
     if (mApp->getWindow()) {
         m_statusBar->setVisible(mApp->getWindow()->statusBar()->isVisible());
-        m_menuBar->setVisible(mApp->getWindow()->menuBar()->isVisible());
+        m_menuBar->setVisible(mApp->getWindow()->isMenuBarVisible());
 
         if (m_menuBar->isHidden())
             m_layout->setContentsMargins(0, 2, 0, 0);

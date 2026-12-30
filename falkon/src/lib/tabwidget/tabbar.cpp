@@ -129,7 +129,7 @@ void TabBar::loadSettings()
     settings.beginGroup(QSL("Browser-Tabs-Settings"));
     m_hideTabBarWithOneTab = settings.value(QSL("hideTabsWithOneTab"), false).toBool();
     int selectTabOnClose = settings.value(QSL("selectTabOnClose"), 0).toInt();
-    m_showCloseOnInactive = settings.value(QSL("showCloseOnInactiveTabs"), 0).toInt(nullptr);
+    m_showCloseOnInactive = settings.value(QSL("showCloseOnInactiveTabs"), 2).toInt(nullptr); // IE9 only has a close button on the active tab
     settings.endGroup();
 
     QTabBar::SelectionBehavior selectionBehavior;
@@ -513,12 +513,14 @@ void TabBar::mouseDoubleClickEvent(QMouseEvent* event)
         return;
     }
 
+    // The empty area is part of the glass frame: let the window maximize or restore
     if (event->buttons() == Qt::LeftButton && emptyArea(event->position().toPoint())) {
-        m_tabWidget->addView(QUrl(), Qz::NT_SelectedTabAtTheEnd, true);
+        event->ignore();
         return;
     }
 
     ComboTabBar::mouseDoubleClickEvent(event);
+    event->accept();
 }
 
 void TabBar::mousePressEvent(QMouseEvent* event)
@@ -534,6 +536,9 @@ void TabBar::mousePressEvent(QMouseEvent* event)
     } else {
         m_dragStartPosition = QPoint();
     }
+
+    // Only presses on the empty area may reach the glass frame and move the window
+    event->setAccepted(!emptyArea(event->position().toPoint()));
 }
 
 void TabBar::mouseMoveEvent(QMouseEvent* event)

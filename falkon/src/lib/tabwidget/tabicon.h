@@ -30,6 +30,8 @@ class WebTab;
 class FALKON_EXPORT TabIcon : public QWidget
 {
     Q_OBJECT
+    // Styles put the icon right at the edge of the tab, themes can move it away from there
+    Q_PROPERTY(int leadingSpace READ leadingSpace WRITE setLeadingSpace)
 
 public:
     struct Data {
@@ -40,6 +42,9 @@ public:
         QPixmap audioMutedPixmap;
     };
     explicit TabIcon(QWidget* parent = nullptr);
+
+    int leadingSpace() const;
+    void setLeadingSpace(int space);
 
     void setWebTab(WebTab* tab);
     void updateIcon();
@@ -65,6 +70,7 @@ private:
     void paintEvent(QPaintEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
 
+    int m_leadingSpace = 0;
     WebTab* m_tab;
     QTimer* m_updateTimer;
     QTimer* m_hideTimer;

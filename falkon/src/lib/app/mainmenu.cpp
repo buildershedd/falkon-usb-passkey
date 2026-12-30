@@ -34,12 +34,16 @@
 #include "webinspector.h"
 #include "sessionmanager.h"
 #include "statusbar.h"
+#include "commandribbon.h"
 
 #include <QApplication>
 #include <QMetaObject>
 #include <QWebEnginePage>
 #include <QMenuBar>
 #include <QDesktopServices>
+
+#include <SARibbonCategory.h>
+#include <SARibbonPanel.h>
 
 #ifdef Q_OS_MACOS
 extern void qt_mac_set_dock_menu(QMenu* menu);
@@ -71,6 +75,87 @@ void MainMenu::initMenuBar(QMenuBar* menuBar) const
     menuBar->addMenu(m_menuBookmarks);
     menuBar->addMenu(m_menuTools);
     menuBar->addMenu(m_menuHelp);
+}
+
+void MainMenu::initRibbon(CommandRibbon* ribbon)
+{
+    ribbon->setFileMenu(m_menuFile);
+
+    auto large = [this](SARibbonPanel *panel, const QString &name) {
+        CommandRibbon::addLarge(panel, m_actions.value(name));
+    };
+    auto small = [this](SARibbonPanel *panel, const QString &name) {
+        CommandRibbon::addSmall(panel, m_actions.value(name));
+    };
+
+    SARibbonCategory *home = ribbon->addCategory(tr("Home"));
+
+    SARibbonPanel *panel = home->addPanel(tr("Clipboard"));
+    large(panel, QSL("Edit/Paste"));
+    small(panel, QSL("Edit/Cut"));
+    small(panel, QSL("Edit/Copy"));
+    small(panel, QSL("Edit/SelectAll"));
+
+    panel = home->addPanel(tr("New"));
+    large(panel, QSL("File/NewTab"));
+    small(panel, QSL("File/NewWindow"));
+    small(panel, QSL("File/NewPrivateWindow"));
+    small(panel, QSL("Other/RestoreClosedTab"));
+
+    panel = home->addPanel(tr("Page"));
+    large(panel, QSL("File/Print"));
+    small(panel, QSL("File/OpenFile"));
+    small(panel, QSL("File/SavePageAs"));
+    small(panel, QSL("File/SendLink"));
+
+    panel = home->addPanel(tr("Editing"));
+    large(panel, QSL("Edit/Find"));
+    small(panel, QSL("Edit/Undo"));
+    small(panel, QSL("Edit/Redo"));
+    small(panel, QSL("Tools/WebSearch"));
+
+    SARibbonCategory *view = ribbon->addCategory(tr("View"));
+
+    panel = view->addPanel(tr("Zoom"));
+    large(panel, QSL("View/ZoomIn"));
+    large(panel, QSL("View/ZoomOut"));
+    large(panel, QSL("View/ZoomReset"));
+
+    panel = view->addPanel(tr("Show or hide"));
+    CommandRibbon::addMenu(panel, m_submenuToolbars, QIcon::fromTheme(QSL("configure-toolbars")));
+    CommandRibbon::addMenu(panel, m_submenuSidebar, QIcon::fromTheme(QSL("view-sidetree")));
+    small(panel, QSL("View/ShowStatusBar"));
+    small(panel, QSL("View/FullScreen"));
+
+    panel = view->addPanel(tr("Page"));
+    large(panel, QSL("View/Reload"));
+    large(panel, QSL("View/PageSource"));
+    CommandRibbon::addMenu(panel, m_submenuEncoding, QIcon::fromTheme(QSL("preferences-desktop-font")));
+
+    SARibbonCategory *tools = ribbon->addCategory(tr("Tools"));
+
+    panel = tools->addPanel(tr("Favorites"));
+    CommandRibbon::addMenu(panel, m_menuBookmarks, QIcon::fromTheme(QSL("bookmarks")));
+    CommandRibbon::addMenu(panel, m_menuHistory, QIcon::fromTheme(QSL("view-history")));
+
+    panel = tools->addPanel(tr("Browser"));
+    large(panel, QSL("Tools/DownloadManager"));
+    small(panel, QSL("Tools/CookiesManager"));
+    small(panel, QSL("Tools/ClearRecentHistory"));
+    small(panel, QSL("Tools/SiteInfo"));
+    large(panel, QSL("Tools/WebInspector"));
+
+    panel = tools->addPanel(tr("Settings"));
+    large(panel, QSL("Standard/Preferences"));
+    CommandRibbon::addMenu(panel, m_menuHelp, QIcon::fromTheme(QSL("help-contents")));
+
+    connect(ribbon, &CommandRibbon::refreshRequested, this, [this]() {
+        if (m_window && m_window->weView()) {
+            aboutToShowEditMenu();
+            aboutToShowViewMenu();
+            m_actions[QSL("Tools/SiteInfo")]->setEnabled(SiteInfo::canShowSiteInfo(m_window->weView()->url()));
+        }
+    });
 }
 
 void MainMenu::initSuperMenu(QMenu* superMenu) const
@@ -541,19 +626,19 @@ void MainMenu::init()
     m_menuView = new QMenu(tr("&View"), this);
     connect(m_menuView, &QMenu::aboutToShow, this, &MainMenu::aboutToShowViewMenu);
 
-    auto* toolbarsMenu = new QMenu(tr("Toolbars"), m_menuView);
-    connect(toolbarsMenu, &QMenu::aboutToShow, this, &MainMenu::aboutToShowToolbarsMenu);
-    auto* sidebarMenu = new QMenu(tr("Sidebar"), m_menuView);
-    connect(sidebarMenu, &QMenu::aboutToShow, this, &MainMenu::aboutToShowSidebarsMenu);
-    auto* encodingMenu = new QMenu(tr("Character &Encoding"), m_menuView);
-    connect(encodingMenu, &QMenu::aboutToShow, this, &MainMenu::aboutToShowEncodingMenu);
+    m_submenuToolbars = new QMenu(tr("Toolbars"), m_menuView);
+    connect(m_submenuToolbars, &QMenu::aboutToShow, this, &MainMenu::aboutToShowToolbarsMenu);
+    m_submenuSidebar = new QMenu(tr("Sidebar"), m_menuView);
+    connect(m_submenuSidebar, &QMenu::aboutToShow, this, &MainMenu::aboutToShowSidebarsMenu);
+    m_submenuEncoding = new QMenu(tr("Character &Encoding"), m_menuView);
+    connect(m_submenuEncoding, &QMenu::aboutToShow, this, &MainMenu::aboutToShowEncodingMenu);
 
     // Create menus to make shortcuts available even before first showing the menu
-    m_window->createToolbarsMenu(toolbarsMenu);
-    m_window->createSidebarsMenu(sidebarMenu);
+    m_window->createToolbarsMenu(m_submenuToolbars);
+    m_window->createSidebarsMenu(m_submenuSidebar);
 
-    m_menuView->addMenu(toolbarsMenu);
-    m_menuView->addMenu(sidebarMenu);
+    m_menuView->addMenu(m_submenuToolbars);
+    m_menuView->addMenu(m_submenuSidebar);
     ADD_CHECKABLE_ACTION("View/ShowStatusBar", m_menuView, QIcon(), tr("Sta&tus Bar"), SLOT(showStatusBar()), "");
     m_menuView->addSeparator();
     ADD_ACTION("View/Stop", m_menuView, QIcon::fromTheme(QSL("process-stop")), tr("&Stop"), SLOT(stop()), "Esc");
@@ -563,7 +648,7 @@ void MainMenu::init()
     ADD_ACTION("View/ZoomOut", m_menuView, QIcon::fromTheme(QSL("zoom-out")), tr("Zoom &Out"), SLOT(zoomOut()), "Ctrl+-");
     ADD_ACTION("View/ZoomReset", m_menuView, QIcon::fromTheme(QSL("zoom-original")), tr("Reset"), SLOT(zoomReset()), "Ctrl+0");
     m_menuView->addSeparator();
-    m_menuView->addMenu(encodingMenu);
+    m_menuView->addMenu(m_submenuEncoding);
     m_menuView->addSeparator();
     ADD_ACTION("View/PageSource", m_menuView, QIcon::fromTheme(QSL("text-html")), tr("&Page Source"), SLOT(showPageSource()), "Ctrl+U");
     action->setShortcutContext(Qt::WidgetShortcut);
@@ -578,8 +663,8 @@ void MainMenu::init()
     action->setShortcutContext(Qt::WidgetShortcut);
     m_menuTools->addSeparator();
     ADD_ACTION("Tools/DownloadManager", m_menuTools, QIcon::fromTheme(QSL("download")), tr("&Download Manager"), SLOT(showDownloadManager()), "Ctrl+Y");
-    ADD_ACTION("Tools/CookiesManager", m_menuTools, QIcon(), tr("&Cookies Manager"), SLOT(showCookieManager()), "");
-    ADD_ACTION("Tools/WebInspector", m_menuTools, QIcon(), tr("Web In&spector"), SLOT(toggleWebInspector()), "Ctrl+Shift+I");
+    ADD_ACTION("Tools/CookiesManager", m_menuTools, QIcon::fromTheme(QSL("preferences-web-browser-cookies")), tr("&Cookies Manager"), SLOT(showCookieManager()), "");
+    ADD_ACTION("Tools/WebInspector", m_menuTools, QIcon::fromTheme(QSL("applications-development")), tr("Web In&spector"), SLOT(toggleWebInspector()), "Ctrl+Shift+I");
     ADD_ACTION("Tools/ClearRecentHistory", m_menuTools, QIcon::fromTheme(QSL("edit-clear")), tr("Clear Recent &History"), SLOT(showClearRecentHistoryDialog()), "Ctrl+Shift+Del");
 
     if (!WebInspector::isEnabled())

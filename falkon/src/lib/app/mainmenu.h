@@ -25,6 +25,7 @@
 #include "qzcommon.h"
 
 class QMenuBar;
+class CommandRibbon;
 
 class Preferences;
 class HistoryMenu;
@@ -40,6 +41,7 @@ public:
 
 
     void initMenuBar(QMenuBar* menuBar) const;
+    void initRibbon(CommandRibbon* ribbon);
     void initSuperMenu(QMenu* superMenu) const;
 
     QAction* action(const QString &name) const;
@@ -124,6 +126,9 @@ private:
     QMenu* m_menuView;
     QMenu* m_menuTools;
     QMenu* m_menuHelp;
+    QMenu* m_submenuToolbars;
+    QMenu* m_submenuSidebar;
+    QMenu* m_submenuEncoding;
     QMenu* m_submenuExtensions;
     HistoryMenu* m_menuHistory;
     BookmarksMenu* m_menuBookmarks;
